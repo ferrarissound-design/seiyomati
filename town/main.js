@@ -1,4 +1,3 @@
-import { game } from "./game.js";
 import { compositor } from "./finish.js";
 import * as T from "three";
 import { resolution, settings, mobile, lite } from "./quality.js";
@@ -27,7 +26,7 @@ const screenSize = resolution(renderer);
 const render = compositor(renderer, scene, camera);
 function resize() {
   camera.aspect = innerWidth / innerHeight;
-  camera.fov = camera.aspect < 1 ? 70 : 62;
+  camera.fov = camera.aspect < 1 ? 78 : 65;
   camera.updateProjectionMatrix();
   screenSize.resize();
 }
@@ -65,11 +64,14 @@ renderer.shadowMap.needsUpdate = true;
 town();
 const animateWater = street();
 flush();
-const play = game(camera);
-const { p, reset } = play,
+const p = camera.position,
   rot = camera.rotation;
-settings({ position: p, rotation: rot });
-play.align();
+function reset() {
+  p.set(-9.37, 1.68, 17.44);
+  rot.set(0.167, -0.401, 0);
+}
+reset();
+settings(camera);
 const keys = new Set(),
   joy = new T.Vector2(),
   stick = $("#stick"),
@@ -113,18 +115,8 @@ onkeydown = (e) => {
 };
 onkeyup = (e) => keys.delete(e.code);
 if (matchMedia("(pointer:coarse)").matches)
-  $("#hint").textContent = "左下で移動・大きく倒すと走る・スワイプで視点";
+  $("#hint").textContent = "左下で移動　・　スワイプで視点操作";
 let drag, move;
-const touches = new Map();
-function span() {
-  const [a, b] = touches.values();
-  return Math.hypot(a.x - b.x, a.y - b.y);
-}
-view.onwheel = (e) => {
-  e.preventDefault();
-  play.zoomBy(Math.exp(e.deltaY * 0.001));
-  hideHint();
-};
 stick.onpointerdown = (e) => {
   move = e.pointerId;
   stick.setPointerCapture(move);
@@ -148,32 +140,19 @@ stick.onlostpointercapture = () => {
 };
 view.onpointerdown = (e) => {
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
-  touches.set(e.pointerId, drag);
   view.setPointerCapture(e.pointerId);
   hideHint();
 };
 view.onpointermove = (e) => {
-  if (touches.size === 2 && touches.has(e.pointerId)) {
-    const old = span();
-    const point = touches.get(e.pointerId);
-    point.x = e.clientX;
-    point.y = e.clientY;
-    if (old > 8 && span() > 8) play.zoomBy(old / span());
-    return;
-  }
   if (e.pointerId !== drag?.id) return;
   const speed = e.pointerType === "mouse" ? 0.004 : 0.0055;
   rot.y -= (e.clientX - drag.x) * speed;
-  rot.x = T.MathUtils.clamp(rot.x - (e.clientY - drag.y) * speed, -1.04, 0.09);
+  rot.x = T.MathUtils.clamp(rot.x - (e.clientY - drag.y) * speed, -1.32, 1.41);
   drag.x = e.clientX;
   drag.y = e.clientY;
 };
-view.onlostpointercapture = (e) => {
-  touches.delete(e.pointerId);
-  drag = touches.values().next().value;
-};
+view.onlostpointercapture = () => (drag = null);
 onblur = () => {
-  touches.clear();
   keys.clear();
   drag = null;
   stick.onlostpointercapture();
@@ -209,7 +188,6 @@ function map() {
   c.beginPath();
   c.arc(0, 0, 2.75, 0, PI * 2);
   c.fill();
-  play.draw(c);
   c.translate(p.x, p.z);
   c.rotate(-rot.y);
   c.fillStyle = "#ffcc76";
@@ -220,7 +198,8 @@ function map() {
   c.lineTo(1.6, 1.9);
   c.fill();
 }
-let last = 0;
+let last = 0,
+  steps = 0;
 // Avoid rendering 120 nearly identical fountain frames each second on ProMotion.
 function frame(ms) {
   const idle = !keys.size && !drag && !move;
@@ -234,25 +213,24 @@ function frame(ms) {
   const key = (a, b) => Number(keys.has("Key" + a) || keys.has("Arrow" + b));
   const x = joy.x + key("D", "Right") - key("A", "Left"),
     z = joy.y + key("S", "Down") - key("W", "Up");
-  const beforeX = p.x,
-    beforeZ = p.z;
   if (x || z) {
     hideHint();
-    const speed =
-      keys.has("ShiftLeft") || keys.has("ShiftRight") || joy.length() > 0.83
-        ? 4.05
-        : 1.78;
-    const k = (dt * speed) / Math.max(1, Math.hypot(x, z));
-    const sin = Math.sin(rot.y),
+    const k =
+        (dt * (keys.has("ShiftLeft") ? 5.2 : 3.1)) /
+        Math.max(1, Math.hypot(x, z)),
+      sin = Math.sin(rot.y),
       cos = Math.cos(rot.y);
     const X = p.x + (x * cos + z * sin) * k,
       Z = p.z + (z * cos - x * sin) * k;
     if (!blocked(X, p.z)) p.x = X;
     if (!blocked(p.x, Z)) p.z = Z;
+    steps += dt * 10;
   }
-  const dx = p.x - beforeX,
-    dz = p.z - beforeZ;
-  play.update(dt, ms * 0.001, Math.hypot(dx, dz), Math.atan2(dx, dz));
+  p.y = T.MathUtils.lerp(
+    p.y,
+    1.68 + (x || z ? 0.031 * Math.sin(steps) : 0),
+    0.3,
+  );
   map();
   animateWater(ms * 0.001);
   render();
