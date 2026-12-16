@@ -7,11 +7,15 @@ let seed = 98;
 export const rand = () =>
   (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 export const pick = (a) => a[Math.floor(rand() * a.length)];
+export const mobile = matchMedia("(pointer:coarse)").matches;
 const loader = new T.TextureLoader();
 export function texture(url, color = true) {
-  const t = loader.load("./" + url + ".webp");
+  const file = mobile ? "mobile-" + url : url;
+  const t = loader.load(
+    new URL(`../textures/${file}.webp`, import.meta.url).href,
+  );
   t.wrapS = t.wrapT = T.RepeatWrapping;
-  t.anisotropy = 4;
+  t.anisotropy = mobile ? 2 : 4;
   if (color) t.colorSpace = T.SRGBColorSpace;
   return t;
 }
@@ -22,7 +26,7 @@ export function canvas(w, h, draw) {
   draw(canvas.getContext("2d"), w, h);
   const t = new T.CanvasTexture(canvas);
   t.colorSpace = T.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = mobile ? 2 : 4;
   return t;
 }
 export const basic = new T.MeshLambertMaterial();

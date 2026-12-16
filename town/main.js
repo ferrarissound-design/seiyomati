@@ -1,10 +1,10 @@
 import * as T from "three";
-import { scene, texture, walls, areas, flush, PI } from "./world.js";
+import { mobile, scene, texture, walls, areas, flush, PI } from "./world.js";
 import { town } from "./houses.js";
 import { street } from "./street.js";
 const $ = (s) => document.querySelector(s);
 const renderer = new T.WebGLRenderer({
-  antialias: true,
+  antialias: !mobile,
   powerPreference: "high-performance",
 });
 const view = renderer.domElement;
@@ -18,7 +18,7 @@ function resize() {
   renderer.setPixelRatio(
     Math.min(
       devicePixelRatio,
-      1.65,
+      mobile ? 1.35 : 1.65,
       Math.sqrt(2400000 / (innerWidth * innerHeight)),
     ),
   );
@@ -46,10 +46,7 @@ sun.shadow.mapSize.set(4096, 4096);
 sun.shadow.normalBias = 0.038;
 sun.shadow.bias = -0.00017;
 scene.add(sun);
-if (
-  matchMedia("(pointer:coarse)").matches ||
-  renderer.capabilities.maxTextureSize < 4096
-)
+if (mobile || renderer.capabilities.maxTextureSize < 4096)
   sun.shadow.mapSize.set(2048, 2048);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFShadowMap;
@@ -224,4 +221,12 @@ function frame(ms) {
   requestAnimationFrame(frame);
 }
 // Wait for the alpha maps before caching the shadows of foliage.
+T.DefaultLoadingManager.onProgress = (_, done, total) => {
+  const label = $("#loading");
+  if (label)
+    label.textContent =
+      done === total
+        ? "街を描画しています…"
+        : `街を読み込んでいます… ${Math.round((100 * done) / total)}%`;
+};
 T.DefaultLoadingManager.onLoad = () => requestAnimationFrame(frame);

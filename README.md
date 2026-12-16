@@ -36,3 +36,9 @@ npm run dev
 - [空](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky)
 
 窓と店内、樹木の枝葉、花には、この街用にAIで生成した画像を使用しています。建物、時計塔、噴水、街灯、家具はコードで立体を組み立てています。
+
+## GitHub Pages
+
+[街を歩く](https://ferrarissound-design.github.io/seiyomati/)
+
+GitHub Pages は main ブランチのルートから直接配信できます。静的配信用に Three.js r180 の ES モジュールとライセンスを vendor/ に同梱しています。Three.js を更新したときは node_modules/three/build/ の three.module.min.js と three.core.min.js、同パッケージの LICENSE も同期してください。タッチ端末では textures/ の mobile- で始まる軽量画像を読み込みます。

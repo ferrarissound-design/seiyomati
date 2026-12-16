@@ -6,9 +6,9 @@
       name="viewport"
       content="width=device-width, initial-scale=1,viewport-fit=cover"
     />
-    <link rel="icon" href="./icon.svg" />
+    <link rel="icon" href="./textures/icon.svg" />
     <title>旧市街広場 | Seiyomati</title>
-    <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./town/style.css" />
   </head>
   <body>
     <main></main>
@@ -54,6 +54,22 @@
       >
     </div>
     <div id="stick"><div></div></div>
-    <script type="module" src="./src/main.js"></script>
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three.module.min.js" } }
+    </script>
+    <script>
+      const loading = document.querySelector("#loading");
+      function showError() {
+        loading.textContent =
+          "街を表示できませんでした。ページを再読み込みしてください。";
+      }
+      window.addEventListener("error", showError, { once: true });
+      window.addEventListener("unhandledrejection", showError, { once: true });
+    </script>
+    <script
+      onerror="showError()"
+      type="module"
+      src="./town/main.js"
+    ></script>
   </body>
 </html>
