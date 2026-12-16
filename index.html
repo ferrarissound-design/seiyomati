@@ -7,8 +7,8 @@
       content="width=device-width, initial-scale=1,viewport-fit=cover"
     />
     <link rel="icon" href="./textures/icon.svg" />
-    <title>旧市街広場 | Seiyomati</title>
-    <link rel="stylesheet" href="./town/style.css?v=3" />
+    <title>旧市街の星探し | Seiyomati</title>
+    <link rel="stylesheet" href="./town/style.css?v=4" />
   </head>
   <body>
     <main></main>
@@ -51,6 +51,16 @@
         </button>
       </nav>
     </header>
+    <button id="quest" aria-label="街の星を集めよう">
+      <svg viewBox="0 0 24 24">
+        <path
+          fill="#ffd86b"
+          stroke="#ffeab0"
+          d="M12 1.5l3.2 6.4 7.1 1-5.1 5.1 1.2 7.2-6.4-3.4-6.4 3.4 1.2-7.2-5.1-5.1 7.1-1z"
+        />
+      </svg>
+      <span id="score"></span><span id="goal" hidden></span>
+    </button>
     <dialog id="settings" aria-labelledby="quality-title">
       <form method="dialog">
         <h2 id="quality-title">画質設定</h2>
@@ -104,7 +114,7 @@
     <script
       onerror="showError()"
       type="module"
-      src="./town/main.js?v=3"
+      src="./town/main.js?v=4"
     ></script>
   </body>
 </html>

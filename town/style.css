@@ -281,3 +281,30 @@ dialog button:last-child {
   padding: 12px 19px;
   text-decoration: none;
 }
+#quest {
+  position: absolute;
+  top: calc(max(26px, env(safe-area-inset-top)) + 63px);
+  left: 3vw;
+  width: auto;
+  height: 36px;
+  padding: 0 13px 0 10px;
+  gap: 8px;
+  background: #1420308a;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#goal {
+  font-size: 12px;
+  margin-left: 6px;
+  font-weight: 500;
+}
+@media (max-width: 600px) {
+  #quest {
+    left: 16px;
+    top: calc(max(26px, env(safe-area-inset-top)) + 48px);
+  }
+  #hint {
+    font-size: 11px;
+  }
+}
