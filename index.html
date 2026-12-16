@@ -8,7 +8,7 @@
     />
     <link rel="icon" href="./textures/icon.svg" />
     <title>旧市街広場 | Seiyomati</title>
-    <link rel="stylesheet" href="./town/style.css" />
+    <link rel="stylesheet" href="./town/style.css?v=3" />
   </head>
   <body>
     <main></main>
@@ -26,6 +26,14 @@
         <div><b>旧市街広場</b><small>OLD TOWN SQUARE</small></div>
       </div>
       <nav>
+        <button id="quality" aria-label="画質設定" title="画質設定">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9" />
+            <circle cx="8" cy="6" r="2" />
+            <circle cx="16" cy="12" r="2" />
+            <circle cx="10" cy="18" r="2" />
+          </svg>
+        </button>
         <button id="map" aria-label="地図" title="地図 (M)">
           <svg viewBox="0 0 24 24">
             <path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16" />
@@ -43,6 +51,22 @@
         </button>
       </nav>
     </header>
+    <dialog id="settings" aria-labelledby="quality-title">
+      <form method="dialog">
+        <h2 id="quality-title">画質設定</h2>
+        <button value="auto">
+          自動<span>動きに合わせて解像度を調整</span>
+        </button>
+        <button value="high">
+          高画質<span>細部を優先し、高解像度で固定</span>
+        </button>
+        <button value="lite">
+          軽量<span>画像と影を軽くし、映り込みを省略</span>
+        </button>
+        <p>変更すると現在地で再読み込みします。</p>
+        <button value="cancel">閉じる</button>
+      </form>
+    </dialog>
     <canvas id="plan" width="540" height="500" hidden></canvas>
     <div id="hint">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動</span><i></i
@@ -55,13 +79,24 @@
     </div>
     <div id="stick"><div></div></div>
     <script type="importmap">
-      { "imports": { "three": "./vendor/three.module.min.js" } }
+      {
+        "imports": {
+          "three": "./vendor/three.module.min.js",
+          "./town/street.js": "./town/street.js?v=3",
+          "./town/houses.js": "./town/houses.js?v=3",
+          "./town/world.js": "./town/world.js?v=3"
+        }
+      }
     </script>
     <script>
       const loading = document.querySelector("#loading");
       function showError() {
-        loading.textContent =
-          "街を表示できませんでした。ページを再読み込みしてください。";
+        if (!loading.isConnected) return;
+        const recovery = document.createElement("a");
+        recovery.href = "?quality=lite";
+        recovery.textContent = "軽量モードで開き直す";
+        loading.replaceChildren("街を表示できませんでした。", recovery);
+        loading.classList.add("failed");
       }
       window.addEventListener("error", showError, { once: true });
       window.addEventListener("unhandledrejection", showError, { once: true });
@@ -69,7 +104,7 @@
     <script
       onerror="showError()"
       type="module"
-      src="./town/main.js"
+      src="./town/main.js?v=3"
     ></script>
   </body>
 </html>

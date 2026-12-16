@@ -1,3 +1,4 @@
+import { reflectTown } from "./reflection.js";
 import * as T from "three";
 import {
   scene,
@@ -13,6 +14,7 @@ import {
   canvas,
   texture,
   stucco,
+  patina,
   rock,
   ground,
   basic,
@@ -316,16 +318,40 @@ function tower() {
     box(brass, 0.43, 33.67, 0, 1.39, 0.117, 0.102);
   });
 }
-const water = new T.MeshStandardMaterial({
-  color: 0x548889,
-  roughness: 0.22,
-  normalMap: texture("patterned_cobblestone_nor_gl", false),
-  normalScale: new T.Vector2(0.36, 0.36),
+const sandstone = new T.MeshStandardMaterial({
+  map: patina,
+  bumpMap: patina,
+  bumpScale: 0.12,
+  roughness: 0.81,
 });
+const waterTime = { value: 0 };
+const water = new T.MeshStandardMaterial({
+  color: 0x3a7877,
+  roughness: 0.24,
+});
+water.onBeforeCompile = (shader) => {
+  shader.uniforms.clock = waterTime;
+  shader.uniforms.ripple = { value: patina };
+  shader.fragmentShader =
+    "uniform float clock; uniform sampler2D ripple;\n" +
+    shader.fragmentShader.replace(
+      "#include <normal_fragment_maps>",
+      `
+    vec3 p=cameraPosition-inverseTransformDirection(normalize(vViewPosition),viewMatrix)*length(vViewPosition);
+    vec2 waves=texture2D(ripple,p.xz*.62+clock*vec2(.04,.08)).rg-
+               texture2D(ripple,p.zx*.85-clock*vec2(.09,.06)).gr;
+    float ring=length(p.xz);
+    float crest=sin(ring*51.-clock*6.)*.018;
+    vec2 slopes=waves*1.22+vec2(crest)+.024*sin(17.*p.zx+clock*vec2(2.,3.));
+    normal=normalize(mat3(viewMatrix)*vec3(slopes.x,1.,slopes.y));
+    `,
+    );
+};
+reflectTown(water, "water");
 const spray = new T.MeshBasicMaterial({
   color: 0xd8faff,
   transparent: true,
-  opacity: 0.52,
+  opacity: 0.38,
 });
 function fountain() {
   block(0, 0, 4.75, 4.75);
@@ -345,7 +371,43 @@ function fountain() {
     [2.8, 0.41, 0.31, 1.93],
     [3, 0.93, 0.12, 1],
   ])
-    cyl(stone, 0, y, 0, w, h, 32, r);
+    add(
+      cylinder(64, r),
+      sandstone,
+      new T.Color(3.2, 3.1, 2.97),
+      0,
+      y,
+      0,
+      w,
+      h,
+      w,
+    );
+  for (const [radius, y, tube] of [
+    [2.53, 0.33, 0.048],
+    [2.61, 0.55, 0.055],
+    [2.54, 0.69, 0.036],
+    [1.1, 2.11, 0.049],
+    [0.43, 1.63, 0.033],
+  ]) {
+    add(
+      new T.TorusGeometry(radius, tube, 8, 88),
+      basic,
+      stone,
+      0,
+      y,
+      0,
+      1,
+      1,
+      1,
+      PI / 2,
+    );
+  }
+  for (let i = 0; i < 32; i++)
+    group(0, 0, 0, (i * PI) / 16, () => {
+      box(0x675844, 0, 0.736, 2.442, 0.012, 0.004, 0.259);
+      box(0x695b46, 0, 0.61, 2.654, 0.012, 0.142, 0.008);
+    });
+
   for (const [r, y] of [
     [2.3, 0.744],
     [1.032, 2.25],
@@ -354,6 +416,7 @@ function fountain() {
     const pool = new T.Mesh(new T.CircleGeometry(r, 48), water);
     pool.rotation.x = -PI / 2;
     pool.position.y = y;
+    pool.receiveShadow = true;
     scene.add(pool);
   }
   orb(brass, 0, 3.26, 0, 0.32);
@@ -365,7 +428,7 @@ function fountain() {
         new T.Vector3(1.94, 0.75, 0),
       );
       add(
-        new T.TubeGeometry(arc, 16, 0.026, 5),
+        new T.TubeGeometry(arc, 16, 0.02, 7),
         spray,
         0xffffff,
         0,
@@ -394,13 +457,29 @@ function fountain() {
         );
       }
     });
+  const foam = new T.BufferGeometry();
+  const sprayCount = 360;
+  const hits = new T.BufferAttribute(new Float32Array(sprayCount * 3), 3);
+  foam.setAttribute("position", hits);
+  const mist = new T.Points(
+    foam,
+    new T.PointsMaterial({
+      color: 0xe7faff,
+      transparent: true,
+      opacity: 0.72,
+      size: 0.019,
+      depthWrite: false,
+    }),
+  );
+  mist.frustumCulled = false;
+  scene.add(mist);
   const drops = new T.BufferGeometry(),
     pos = new T.BufferAttribute(new Float32Array(450 * 3), 3);
   drops.setAttribute("position", pos);
   const points = new T.Points(
     drops,
     new T.PointsMaterial({
-      size: 0.038,
+      size: 0.026,
       color: 0xedffff,
       transparent: true,
       opacity: 0.74,
@@ -409,7 +488,7 @@ function fountain() {
   points.frustumCulled = false;
   scene.add(points);
   return (t) => {
-    water.normalMap.offset.set(t * 0.042, t * 0.055);
+    waterTime.value = t;
     for (let i = 0; i < pos.count; i++) {
       const a = (i * PI) / 6 + Math.sin(i * 89) * 0.045,
         u = (t * 1.8 + i * 0.119) % 1,
@@ -422,11 +501,51 @@ function fountain() {
       );
     }
     pos.needsUpdate = true;
+    for (let i = 0; i < sprayCount; i++) {
+      const theta = (i * PI) / 6;
+      const age = (t * (2.8 + 0.6 * Math.cos(i)) + i * 0.117) % 1;
+      const radius = 0.035 + age * 0.175;
+      hits.setXYZ(
+        i,
+        Math.sin(theta) * 1.94 + radius * Math.cos(i * 57),
+        0.748 + age * (1 - age) * (0.4 + 0.26 * Math.cos(i * 43)),
+        Math.cos(theta) * 1.94 + radius * Math.sin(i * 57),
+      );
+    }
+    hits.needsUpdate = true;
   };
 }
 export function street() {
   box(new T.Color(2.06, 2.25, 2.63), 0, -0.1, 0, 112, 0.2, 112, ground);
   tower();
+  // Stone edging laid in two concentric courses around the fountain.
+  for (const [count, radius, width] of [
+    [72, 3.17, 0.47],
+    [80, 3.51, 0.17],
+  ]) {
+    for (let i = 0; i < count; i++)
+      group(0, 0, 0, (2 * PI * i) / count, () => {
+        const shade = 1.64 + 0.41 * Math.sin(i * 42);
+        box(
+          new T.Color(shade, shade * 1.04, shade * 1.09),
+          0,
+          0.004,
+          radius,
+          (radius - width / 2) * 2 * Math.tan(PI / count) - 0.004,
+          0.011,
+          width,
+          sandstone,
+        );
+      });
+  }
+  for (const side of [-1, 1])
+    for (const sign of [-1, 1]) {
+      group(16.3 * side, 0, 12 * sign, 0, () => {
+        box(0x343233, 0, 0.009, 0, 0.58, 0.019, 0.43);
+        for (let i = -5; i <= 5; i++)
+          box(0x171515, i * 0.044, 0.02, 0, 0.027, 0.007, 0.346);
+      });
+    }
   for (const s of [-1, 1]) {
     for (const k of [-1, 1]) {
       tree(14 * s, 10 * k, 3.65);

@@ -7,15 +7,16 @@ let seed = 98;
 export const rand = () =>
   (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 export const pick = (a) => a[Math.floor(rand() * a.length)];
-export const mobile = matchMedia("(pointer:coarse)").matches;
+import { lite } from "./quality.js";
+import { reflectTown } from "./reflection.js";
 const loader = new T.TextureLoader();
 export function texture(url, color = true) {
-  const file = mobile ? "mobile-" + url : url;
+  const file = lite ? "mobile-" + url : url;
   const t = loader.load(
     new URL(`../textures/${file}.webp`, import.meta.url).href,
   );
   t.wrapS = t.wrapT = T.RepeatWrapping;
-  t.anisotropy = mobile ? 2 : 4;
+  t.anisotropy = lite ? 2 : 8;
   if (color) t.colorSpace = T.SRGBColorSpace;
   return t;
 }
@@ -26,9 +27,10 @@ export function canvas(w, h, draw) {
   draw(canvas.getContext("2d"), w, h);
   const t = new T.CanvasTexture(canvas);
   t.colorSpace = T.SRGBColorSpace;
-  t.anisotropy = mobile ? 2 : 4;
+  t.anisotropy = lite ? 2 : 8;
   return t;
 }
+export const patina = texture("weathering");
 export const basic = new T.MeshLambertMaterial();
 function masonry(name, size, strength) {
   const m = new T.MeshStandardMaterial({
@@ -49,6 +51,23 @@ function masonry(name, size, strength) {
  `,
     );
   };
+  const compile = m.onBeforeCompile;
+  if (name === "plastered_wall" || name === "patterned_cobblestone") {
+    m.onBeforeCompile = (s) => {
+      compile(s);
+      s.uniforms.patina = { value: patina };
+      s.fragmentShader =
+        "uniform sampler2D patina;\n" +
+        s.fragmentShader.replace(
+          "#include <map_fragment>",
+          `
+      #include <map_fragment>
+      float stain=texture2D(patina,vMapUv*${name === "plastered_wall" ? ".64" : ".29"}).r;
+      diffuseColor.rgb*=clamp(.68+stain*2.04,.57,1.19);
+      `,
+        );
+    };
+  }
   m.customProgramCacheKey = () => name;
   return m;
 }
@@ -56,7 +75,8 @@ export const stucco = masonry("plastered_wall", 4, 0.64),
   tile = masonry("clay_roof_tiles_02", 2.45, 0.87),
   rock = masonry("old_stone_wall", 3, 0.72);
 export const ground = masonry("patterned_cobblestone", 3.65, 1.55);
-ground.roughness = 0.49;
+ground.roughness = 0.41;
+reflectTown(ground, "pavement");
 export const plane = new T.PlaneGeometry(),
   cube = new T.BoxGeometry(),
   ball = new T.SphereGeometry(0.5, 12, 8);

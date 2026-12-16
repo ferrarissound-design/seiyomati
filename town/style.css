@@ -11,6 +11,11 @@ body {
   overflow: hidden;
   touch-action: none;
 }
+main {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
 main canvas {
   display: block;
   cursor: grab;
@@ -204,4 +209,75 @@ main:after {
   letter-spacing: 0.12em;
   text-shadow: 0 1px 5px #3337;
   pointer-events: none;
+}
+dialog {
+  padding: 22px;
+  background: #142329ed;
+  color: #fff;
+  backdrop-filter: blur(18px);
+  border: 1px solid #ffffff42;
+  border-radius: 22px;
+  width: min(350px, 94vw);
+  max-height: 92dvh;
+}
+dialog::backdrop {
+  background: #13161940;
+}
+dialog h2 {
+  margin: 0 0 18px;
+  font-size: 19px;
+}
+dialog button {
+  border-radius: 12px;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  height: auto;
+  font-weight: 600;
+  font-size: 16px;
+  padding: 10px 14px;
+  margin-top: 8px;
+}
+dialog button[aria-pressed] {
+  border-color: #efcf91;
+  color: #f7d8a1;
+  background: #b49e7224;
+}
+dialog button[aria-pressed]::before {
+  content: "✓";
+  align-self: flex-end;
+  position: absolute;
+}
+dialog button span,
+dialog p {
+  font-size: 12px;
+  color: #fffc;
+  font-weight: 400;
+  margin-top: 4px;
+}
+dialog p {
+  text-align: center;
+  margin-top: 14px;
+}
+dialog button:last-child {
+  align-items: center;
+  font-size: 14px;
+}
+@media (max-width: 345px) {
+  .place svg {
+    display: none;
+  }
+}
+#loading.failed {
+  pointer-events: auto;
+  align-content: center;
+  gap: 16px;
+  z-index: 5;
+}
+#loading a {
+  color: #fff;
+  border-radius: 24px;
+  background: #142329cf;
+  padding: 12px 19px;
+  text-decoration: none;
 }

@@ -1,38 +1,44 @@
+import { compositor } from "./finish.js";
 import * as T from "three";
-import { mobile, scene, texture, walls, areas, flush, PI } from "./world.js";
+import { resolution, settings, mobile, lite } from "./quality.js";
+import { scene, texture, walls, areas, flush, PI } from "./world.js";
 import { town } from "./houses.js";
 import { street } from "./street.js";
 const $ = (s) => document.querySelector(s);
 const renderer = new T.WebGLRenderer({
-  antialias: !mobile,
+  antialias: false,
   powerPreference: "high-performance",
 });
 const view = renderer.domElement;
+view.addEventListener("webglcontextlost", () => {
+  const loader = document.createElement("div");
+  loader.id = "loading";
+  loader.className = "failed";
+  loader.innerHTML =
+    '描画が中断されました。<a href="?quality=lite">軽量モードで開き直す</a>';
+  document.querySelector("#loading")?.remove();
+  document.body.append(loader);
+});
 $("main").append(view);
 const camera = new T.PerspectiveCamera(65, 1, 0.06, 180);
 camera.rotation.order = "YXZ";
+const screenSize = resolution(renderer);
+const render = compositor(renderer, scene, camera);
 function resize() {
   camera.aspect = innerWidth / innerHeight;
   camera.fov = camera.aspect < 1 ? 78 : 65;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(
-    Math.min(
-      devicePixelRatio,
-      mobile ? 1.35 : 1.65,
-      Math.sqrt(2400000 / (innerWidth * innerHeight)),
-    ),
-  );
-  renderer.setSize(innerWidth, innerHeight);
+  screenSize.resize();
 }
 onresize = resize;
 resize();
 scene.background = texture("sky");
 scene.background.mapping = T.EquirectangularReflectionMapping;
 scene.backgroundRotation.y = 2.52;
-scene.fog = new T.FogExp2(0xebf2fa, 0.0076);
-scene.add(new T.HemisphereLight(0xd1e2ff, 0xc4b6aa, 1.63));
-const sun = new T.DirectionalLight(0xffecd0, 3.52);
-sun.position.set(-35, 35, 20);
+scene.fog = new T.FogExp2(0xebf2fa, lite ? 0.0076 : 0.0041);
+scene.add(new T.HemisphereLight(0xc5ddff, 0xb6a896, 1.69));
+const sun = new T.DirectionalLight(0xffe8c7, 3.78);
+sun.position.set(-36, 31, 21);
 sun.castShadow = true;
 Object.assign(sun.shadow.camera, {
   left: -51,
@@ -42,12 +48,15 @@ Object.assign(sun.shadow.camera, {
   near: 0.5,
   far: 139,
 });
-sun.shadow.mapSize.set(4096, 4096);
+
 sun.shadow.normalBias = 0.038;
 sun.shadow.bias = -0.00017;
 scene.add(sun);
-if (mobile || renderer.capabilities.maxTextureSize < 4096)
-  sun.shadow.mapSize.set(2048, 2048);
+const shadowSize = Math.min(
+  renderer.capabilities.maxTextureSize,
+  lite ? 2048 : mobile ? 3072 : 4096,
+);
+sun.shadow.mapSize.set(shadowSize, shadowSize);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFShadowMap;
 renderer.shadowMap.autoUpdate = false;
@@ -62,6 +71,7 @@ function reset() {
   rot.set(0.167, -0.401, 0);
 }
 reset();
+settings(camera);
 const keys = new Set(),
   joy = new T.Vector2(),
   stick = $("#stick"),
@@ -190,7 +200,14 @@ function map() {
 }
 let last = 0,
   steps = 0;
+// Avoid rendering 120 nearly identical fountain frames each second on ProMotion.
 function frame(ms) {
+  const idle = !keys.size && !drag && !move;
+  if (mobile && ms - last < (idle ? 31 : 15)) {
+    requestAnimationFrame(frame);
+    return;
+  }
+  if (!idle || !mobile) screenSize.sample(ms - last);
   const dt = Math.min(0.08, (ms - last) / 1000);
   last = ms;
   const key = (a, b) => Number(keys.has("Key" + a) || keys.has("Arrow" + b));
@@ -216,7 +233,7 @@ function frame(ms) {
   );
   map();
   animateWater(ms * 0.001);
-  renderer.render(scene, camera);
+  render();
   $("#loading")?.remove();
   requestAnimationFrame(frame);
 }

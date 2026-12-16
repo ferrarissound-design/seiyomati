@@ -1,3 +1,4 @@
+import { reflectTown } from "./reflection.js";
 import * as T from "three";
 import {
   box,
@@ -32,6 +33,7 @@ const glass = new T.MeshLambertMaterial({
   map: texture("glass"),
   emissive: 0x070a0e,
 });
+reflectTown(glass, "glass");
 const panes = Array.from({ length: 16 }, (_, i) => {
   const p = plane.clone(),
     uv = p.attributes.uv;
@@ -100,7 +102,80 @@ function windowBay(x, y, w, h, frame, fancy, shutters = false) {
     box(trim, x, y + h / 2 + 0.31, 0.15, w + 0.68, 0.09, 0.39);
   }
 }
+// Ironwork perpendicular to the facades is visible when walking along the shops.
+const medallions = [
+  "Café",
+  "Pain",
+  "Livres",
+  "Mode",
+  "Fleurs",
+  "Vins",
+  "Délices",
+  "Bistro",
+].map(
+  (name) =>
+    new T.MeshLambertMaterial({
+      map: canvas(512, 512, (ctx) => {
+        ctx.fillStyle = "#1d2d2c";
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.strokeStyle = ctx.fillStyle = "#f9d28d";
+        ctx.textAlign = "center";
+        for (const radius of [228, 238]) {
+          ctx.lineWidth = radius === 228 ? 3 : 7;
+          ctx.beginPath();
+          ctx.arc(256, 256, radius, 0, 2 * PI);
+          ctx.stroke();
+        }
+        ctx.font = "italic bold 102px Georgia, serif";
+        ctx.fillText(name, 256, 280, 395);
+        ctx.font = "46px Georgia, serif";
+        ctx.fillText("◆", 256, 155);
+        ctx.font = "28px Georgia, serif";
+        ctx.fillText("—   1 8 7 6   —", 256, 361);
+      }),
+    }),
+);
+const disk = new T.CircleGeometry(0.5, 36);
+function hangingSign(width, id, awning) {
+  group(-width / 2 + 0.49, 3.62, 0, -PI / 2, () => {
+    const reach = awning ? 2.51 : 1.54;
+    box(iron, 0, 0, 0, 0.17, 0.64, 0.15);
+    box(iron, reach / 2, 0, 0, reach + 0.14, 0.067, 0.067);
+    box(iron, 0.46, 0.28, 0, 1.13, 0.048, 0.049, basic, 0, 0, -0.56);
+    orb(gold, reach + 0.09, 0, 0, 0.11);
+    for (const side of [-1, 1]) {
+      box(iron, reach - 0.4 + side * 0.21, -0.17, 0, 0.024, 0.34, 0.024);
+      add(
+        disk,
+        medallions[id],
+        0xffffff,
+        reach - 0.4,
+        -0.62,
+        side * 0.046,
+        0.84,
+        0.84,
+        1,
+        0,
+        side < 0 ? PI : 0,
+      );
+    }
+    add(
+      signRim,
+      basic,
+      iron,
+      reach - 0.4,
+      -0.62,
+      0,
+      0.845,
+      0.09,
+      0.845,
+      PI / 2,
+    );
+  });
+}
+const signRim = new T.CylinderGeometry(0.5, 0.5, 1, 36);
 function shop(w, n, wood, id, awning) {
+  hangingSign(w, id, awning);
   const span = (w - 0.53) / n;
   box(wood, 0, 1.7, 0.048, w - 0.34, 3.38, 0.13);
   box(wood, 0, 3.4, 0.15, w - 0.09, 0.14, 0.39);
@@ -118,6 +193,11 @@ function shop(w, n, wood, id, awning) {
     }
     box(wood, x, 2.28, 0.17, a, 0.08, 0.13);
     box(wood, x, 0.5, 0.17, a, 0.091, 0.14);
+    box(wood, x, 0.282, 0.139, a - 0.12, 0.298, 0.075);
+    for (const side of sides) {
+      box(wood, x + side * (a / 2 - 0.097), 0.274, 0.199, 0.048, 0.298, 0.066);
+      box(wood, x, 0.274 + side * 0.145, 0.199, a - 0.14, 0.05, 0.066);
+    }
     if (door) {
       box(trim, x, 0.082, 0.33, 1.64, 0.16, 0.63);
       box(gold, x + 0.47, 1.14, 0.27, 0.044, 0.38, 0.057);
