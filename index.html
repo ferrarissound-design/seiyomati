@@ -7,8 +7,8 @@
       content="width=device-width, initial-scale=1,viewport-fit=cover"
     />
     <link rel="icon" href="./textures/icon.svg" />
-    <title>旧市街広場 | Seiyomati</title>
-    <link rel="stylesheet" href="./town/style.css?v=3" />
+    <title>Aurelia ｜ 旧市街広場</title>
+    <link rel="stylesheet" href="./town/style.css?v=5" />
   </head>
   <body>
     <main></main>
@@ -82,6 +82,7 @@
       {
         "imports": {
           "three": "./vendor/three.module.min.js",
+          "./town/game.js": "./town/game.js?v=6",
           "./town/street.js": "./town/street.js?v=3",
           "./town/houses.js": "./town/houses.js?v=3",
           "./town/world.js": "./town/world.js?v=3"
@@ -90,21 +91,30 @@
     </script>
     <script>
       const loading = document.querySelector("#loading");
-      function showError() {
+      window.showError = function (message) {
         if (!loading.isConnected) return;
+        const again = document.createElement("button");
+        again.textContent = "再読み込み";
+        again.onclick = () => location.reload();
         const recovery = document.createElement("a");
         recovery.href = "?quality=lite";
         recovery.textContent = "軽量モードで開き直す";
-        loading.replaceChildren("街を表示できませんでした。", recovery);
+        loading.replaceChildren(
+          typeof message === "string" ? message : "街を表示できませんでした。",
+          again,
+          recovery,
+        );
         loading.classList.add("failed");
-      }
-      window.addEventListener("error", showError, { once: true });
-      window.addEventListener("unhandledrejection", showError, { once: true });
+      };
+      window.addEventListener("error", window.showError, { once: true });
+      window.addEventListener("unhandledrejection", window.showError, {
+        once: true,
+      });
     </script>
     <script
       onerror="showError()"
       type="module"
-      src="./town/main.js?v=3"
+      src="./town/main.js?v=6"
     ></script>
   </body>
 </html>

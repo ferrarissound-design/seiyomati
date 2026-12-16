@@ -281,3 +281,9 @@ dialog button:last-child {
   padding: 12px 19px;
   text-decoration: none;
 }
+#loading.failed button {
+  width: auto;
+  padding: 0 21px;
+  font-size: 14px;
+  background: #162333b8;
+}
